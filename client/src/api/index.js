@@ -29,20 +29,22 @@ export const getGradeStats = (params) => request.get('/grade/stats', { params })
 export const getMyGrades = () => request.get('/grade/my')
 export const exportMyGradesPdf = () => request.get('/grade/export/pdf', { responseType: 'blob' })
 
-export const getAttendancePage = (params) => request.get('/attendance/page', { params })
-export const addAttendance = (data) => request.post('/attendance', data)
-export const updateAttendance = (data) => request.put('/attendance', data)
-export const deleteAttendance = (id) => request.delete(`/attendance/${id}`)
-
 export const getPostPage = (params) => request.get('/post/page', { params })
 export const addPost = (data) => request.post('/post', data)
 export const deletePost = (id) => request.delete(`/post/${id}`)
 export const replyPost = (data) => request.post('/post/reply', data)
 
-export const getStudentAdvice = (data) => request.post('/ai/student-advice', data)
+export const getLogPage = (params) => request.get('/log/page', { params })
 
-export const streamClassAnalysis = async (data, token, onChunk) => {
-  const response = await fetch('/api/ai/class-analysis/stream', {
+// Analytics APIs
+export const getAnalyticsKpi = () => request.get('/analytics/kpi')
+export const getGradeDistribution = (params) => request.get('/analytics/grades/distribution', { params })
+export const getGradeTrend = (params) => request.get('/analytics/grades/trend', { params })
+export const getGradeRanking = (params) => request.get('/analytics/grades/ranking', { params })
+export const getGradeCompare = (params) => request.get('/analytics/grades/compare', { params })
+
+export const streamAiAssistant = async (data, token, onEvent) => {
+  const response = await fetch('/api/ai/assistant/stream', {
     method: 'POST',
     headers: {
       'Content-Type': 'application/json',
@@ -52,7 +54,7 @@ export const streamClassAnalysis = async (data, token, onChunk) => {
   })
 
   if (!response.ok || !response.body) {
-    throw new Error('Analysis request failed')
+    throw new Error('AI Assistant request failed')
   }
 
   const reader = response.body.getReader()
@@ -70,15 +72,17 @@ export const streamClassAnalysis = async (data, token, onChunk) => {
 
     for (const line of lines) {
       if (line.startsWith('data:')) {
-        const content = line.slice(5)
-        if (!content.trim()) continue
+        const content = line.slice(5).trim()
+        if (!content) continue
         try {
-          const json = JSON.parse(content)
-          if (json.text) {
-            onChunk(json.text)
+          if (content.startsWith('{')) {
+             const json = JSON.parse(content)
+             onEvent(json)
+          } else {
+             onEvent({ type: 'answer', content })
           }
         } catch (e) {
-          onChunk(content)
+           console.error("Stream parse error", e)
         }
       }
     }

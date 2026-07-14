@@ -36,11 +36,6 @@ const routes = [
         meta: { title: '成绩管理', roles: ['ADMIN', 'TEACHER'] }
       },
       {
-        path: 'attendance',
-        component: () => import('@/views/attendance/AttendanceList.vue'),
-        meta: { title: '考勤管理', roles: ['ADMIN', 'TEACHER'] }
-      },
-      {
         path: 'my-grade',
         component: () => import('@/views/grade/MyGrade.vue'),
         meta: { title: '我的成绩', roles: ['STUDENT'] }
@@ -56,9 +51,29 @@ const routes = [
         meta: { title: '用户管理', roles: ['ADMIN'] }
       },
       {
+        path: 'system/log',
+        component: () => import('@/views/system/SysLog.vue'),
+        meta: { title: '系统日志', roles: ['ADMIN'] }
+      },
+      {
+        path: 'ai-assistant',
+        component: () => import('@/views/ai/AiAssistant.vue'),
+        meta: { title: '智能助手', roles: ['ADMIN', 'TEACHER', 'STUDENT'], keepAlive: true }
+      },
+      {
         path: 'interaction',
         component: () => import('@/views/interaction/AnnouncementList.vue'),
         meta: { title: '互动中心', roles: ['TEACHER', 'ADMIN', 'STUDENT'] }
+      },
+      {
+        path: 'analytics/overview',
+        component: () => import('@/views/analytics/Overview.vue'),
+        meta: { title: '数据驾驶舱', roles: ['ADMIN', 'TEACHER'] }
+      },
+      {
+        path: 'analytics/grades',
+        component: () => import('@/views/analytics/GradesAnalysis.vue'),
+        meta: { title: '成绩分析', roles: ['ADMIN', 'TEACHER'] }
       }
     ]
   }

@@ -4,18 +4,15 @@ import { useRouter, useRoute } from 'vue-router'
 import { computed, ref } from 'vue'
 import {
   House,
-  User,
   Reading,
-  EditPen,
-  Calendar,
   DataLine,
   Trophy,
   Expand,
   Fold,
   ArrowDown,
-  SwitchButton,
   Setting,
-  ChatDotRound
+  ChatDotRound,
+  Service
 } from '@element-plus/icons-vue'
 import { ElMessageBox } from 'element-plus'
 
@@ -60,7 +57,6 @@ const handleLogout = () => {
         router
       >
         <div class="logo-container">
-          <img src="https://element-plus.org/images/element-plus-logo.svg" alt="logo" class="logo-img" v-if="false"/>
           <span class="logo-text" v-if="!isCollapse">SGMS System</span>
           <span class="logo-text-mini" v-else>S</span>
         </div>
@@ -71,10 +67,14 @@ const handleLogout = () => {
         </el-menu-item>
 
         <template v-if="role === 'ADMIN'">
-          <el-menu-item index="/system/user">
-            <el-icon><Setting /></el-icon>
-            <template #title>用户管理</template>
-          </el-menu-item>
+          <el-sub-menu index="system">
+            <template #title>
+              <el-icon><Setting /></el-icon>
+              <span>系统管理</span>
+            </template>
+            <el-menu-item index="/system/user">用户管理</el-menu-item>
+            <el-menu-item index="/system/log">系统日志</el-menu-item>
+          </el-sub-menu>
           <el-sub-menu index="edu-admin">
             <template #title>
               <el-icon><Reading /></el-icon>
@@ -83,11 +83,18 @@ const handleLogout = () => {
             <el-menu-item index="/student">学生管理</el-menu-item>
             <el-menu-item index="/course">课程管理</el-menu-item>
             <el-menu-item index="/grade">成绩管理</el-menu-item>
-            <el-menu-item index="/attendance">考勤管理</el-menu-item>
           </el-sub-menu>
-          <el-menu-item index="/stats">
-            <el-icon><DataLine /></el-icon>
-            <template #title>数据统计</template>
+          <el-sub-menu index="analytics">
+            <template #title>
+              <el-icon><DataLine /></el-icon>
+              <span>数据分析</span>
+            </template>
+            <el-menu-item index="/analytics/overview">数据驾驶舱</el-menu-item>
+            <el-menu-item index="/analytics/grades">成绩分析</el-menu-item>
+          </el-sub-menu>
+          <el-menu-item index="/ai-assistant">
+            <el-icon><Service /></el-icon>
+            <template #title>智能助手</template>
           </el-menu-item>
           <el-menu-item index="/interaction">
             <el-icon><ChatDotRound /></el-icon>
@@ -104,15 +111,22 @@ const handleLogout = () => {
             <el-menu-item index="/course">我的课程</el-menu-item>
             <el-menu-item index="/student">班级学生</el-menu-item>
             <el-menu-item index="/grade">成绩录入</el-menu-item>
-            <el-menu-item index="/attendance">考勤打卡</el-menu-item>
           </el-sub-menu>
+          <el-sub-menu index="analytics">
+            <template #title>
+              <el-icon><DataLine /></el-icon>
+              <span>数据分析</span>
+            </template>
+            <el-menu-item index="/analytics/overview">数据驾驶舱</el-menu-item>
+            <el-menu-item index="/analytics/grades">成绩分析</el-menu-item>
+          </el-sub-menu>
+          <el-menu-item index="/ai-assistant">
+            <el-icon><Service /></el-icon>
+            <template #title>智能助手</template>
+          </el-menu-item>
           <el-menu-item index="/interaction">
             <el-icon><ChatDotRound /></el-icon>
             <template #title>互动中心</template>
-          </el-menu-item>
-          <el-menu-item index="/stats">
-            <el-icon><DataLine /></el-icon>
-            <template #title>个人数据</template>
           </el-menu-item>
         </template>
 
@@ -120,6 +134,10 @@ const handleLogout = () => {
           <el-menu-item index="/my-grade">
             <el-icon><Trophy /></el-icon>
             <template #title>我的成绩</template>
+          </el-menu-item>
+          <el-menu-item index="/ai-assistant">
+            <el-icon><Service /></el-icon>
+            <template #title>智能助手</template>
           </el-menu-item>
           <el-menu-item index="/interaction">
             <el-icon><ChatDotRound /></el-icon>
@@ -140,7 +158,7 @@ const handleLogout = () => {
           </div>
           <el-breadcrumb separator="/">
             <el-breadcrumb-item :to="{ path: '/' }">首页</el-breadcrumb-item>
-            <el-breadcrumb-item v-for="(item, index) in breadcrumbs" :key="index" :to="item.path !== route.path ? item.path : null">
+            <el-breadcrumb-item v-for="(item, index) in breadcrumbs" :key="index">
               {{ item.meta.title }}
             </el-breadcrumb-item>
           </el-breadcrumb>
@@ -149,15 +167,16 @@ const handleLogout = () => {
         <div class="header-right">
           <el-dropdown trigger="click">
             <div class="avatar-wrapper">
+              <el-avatar :size="32" style="margin-right: 8px; background: #409EFF;">
+                {{ (userStore.userInfo.name || 'U').charAt(0) }}
+              </el-avatar>
               <span class="username">{{ userStore.userInfo.name || 'User' }}</span>
               <el-icon class="el-icon--right"><ArrowDown /></el-icon>
             </div>
             <template #dropdown>
               <el-dropdown-menu>
                 <el-dropdown-item @click="router.push('/dashboard')">首页</el-dropdown-item>
-                <el-dropdown-item divided @click="handleLogout">
-                  <span style="display:block;">退出登录</span>
-                </el-dropdown-item>
+                <el-dropdown-item divided @click="handleLogout">退出登录</el-dropdown-item>
               </el-dropdown-menu>
             </template>
           </el-dropdown>
@@ -166,7 +185,7 @@ const handleLogout = () => {
       
       <el-main class="main-container">
         <router-view v-slot="{ Component }">
-          <transition name="fade-transform" mode="out-in">
+          <transition name="fade" mode="out-in">
             <component :is="Component" />
           </transition>
         </router-view>
@@ -178,6 +197,7 @@ const handleLogout = () => {
 <style scoped>
 .layout-container {
   height: 100vh;
+  overflow: hidden;
 }
 
 .aside-container {
@@ -201,7 +221,7 @@ const handleLogout = () => {
 .logo-text {
   color: #fff;
   font-weight: 600;
-  font-size: 20px;
+  font-size: 18px;
   vertical-align: middle;
 }
 
@@ -233,6 +253,7 @@ const handleLogout = () => {
   cursor: pointer;
   display: flex;
   align-items: center;
+  transition: color 0.3s;
 }
 
 .collapse-btn:hover {
@@ -249,6 +270,7 @@ const handleLogout = () => {
   display: flex;
   align-items: center;
   color: #5a5e66;
+  transition: color 0.3s;
 }
 
 .avatar-wrapper:hover {
@@ -266,19 +288,14 @@ const handleLogout = () => {
   overflow-y: auto;
 }
 
-/* Transition */
-.fade-transform-enter-active,
-.fade-transform-leave-active {
-  transition: all 0.5s;
+/* Fade transition */
+.fade-enter-active,
+.fade-leave-active {
+  transition: opacity 0.2s ease;
 }
 
-.fade-transform-enter-from {
+.fade-enter-from,
+.fade-leave-to {
   opacity: 0;
-  transform: translateX(-30px);
-}
-
-.fade-transform-leave-to {
-  opacity: 0;
-  transform: translateX(30px);
 }
 </style>
