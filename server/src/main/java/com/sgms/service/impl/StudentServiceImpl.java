@@ -116,6 +116,7 @@ public class StudentServiceImpl extends ServiceImpl<StudentMapper, Student> impl
     }
 
     @Override
+    @Transactional
     public Result updateStudent(Student student) {
         checkAdmin();
         // Check unique studentNo if changed
@@ -126,8 +127,28 @@ public class StudentServiceImpl extends ServiceImpl<StudentMapper, Student> impl
             if (count(wrapper) > 0) {
                 return Result.error("学号已存在");
             }
+            if (old.getUserId() != null) {
+                LambdaQueryWrapper<SysUser> userWrapper = new LambdaQueryWrapper<>();
+                userWrapper.eq(SysUser::getUsername, student.getStudentNo())
+                    .ne(SysUser::getId, old.getUserId());
+                if (userMapper.selectCount(userWrapper) > 0) {
+                    return Result.error("用户名已存在");
+                }
+            }
         }
         updateById(student);
+        if (old.getUserId() != null) {
+            SysUser user = new SysUser();
+            user.setId(old.getUserId());
+            if (StringUtils.hasText(student.getName())) {
+                user.setName(student.getName());
+            }
+            if (StringUtils.hasText(student.getStudentNo()) && !student.getStudentNo().equals(old.getStudentNo())) {
+                user.setUsername(student.getStudentNo());
+            }
+            user.setUpdateTime(java.time.LocalDateTime.now());
+            userMapper.updateById(user);
+        }
         return Result.success();
     }
 

@@ -1,41 +1,45 @@
 package com.sgms.service.impl;
 
 import com.fasterxml.jackson.databind.ObjectMapper;
+import com.sgms.ai.AiPrompts;
 import com.sgms.service.AiService;
+import com.sgms.service.impl.ai.AiKnowledgeService;
+import com.sgms.service.impl.ai.AiMemoryService;
+import com.sgms.service.impl.ai.AiToolExecutor;
+import com.sgms.utils.ThreadLocalUtil;
 import org.springframework.ai.chat.client.ChatClient;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.beans.factory.annotation.Value;
 import org.springframework.stereotype.Service;
+import reactor.core.scheduler.Schedulers;
 
+import java.util.ArrayList;
 import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
 
 @Service
 public class AiServiceImpl implements AiService {
-
     private ChatClient chatClient;
 
-    @Value("${spring.ai.dashscope.api-key:}")
+    @Autowired
+    private ObjectMapper objectMapper;
+
+    @Autowired
+    private AiMemoryService aiMemoryService;
+
+    @Autowired
+    private AiKnowledgeService aiKnowledgeService;
+
+    @Autowired
+    private AiToolExecutor aiToolExecutor;
+
+    @Value("${spring.ai.openai.api-key:}")
     private String apiKey;
 
-    @Value("${sgms.ai.prompts.class-analysis-stream:}")
-    private String classAnalysisStreamPrompt;
-
-    @Value("${sgms.ai.prompts.class-analysis:}")
-    private String classAnalysisPrompt;
-
-    @Value("${sgms.ai.prompts.student-advice:}")
-    private String studentAdvicePrompt;
-    
     @Value("${sgms.ai.enabled:true}")
     private boolean aiEnabled;
-    
-    @Value("${sgms.ai.use-mock:false}")
-    private boolean aiUseMock;
-    
-    @Value("${sgms.ai.max-input-length:4000}")
-    private int maxInputLength;
+
 
     @Autowired
     public void setChatClientBuilder(ChatClient.Builder builder) {
@@ -59,117 +63,186 @@ public class AiServiceImpl implements AiService {
             System.err.println("AI Service: Self-test FAILED!");
             e.printStackTrace();
         }
+        aiKnowledgeService.seedKnowledgeIfEmpty();
     }
 
     @Override
-    public reactor.core.publisher.Flux<String> generateClassAnalysisStream(Map<String, Object> data) {
-        String promptText = classAnalysisStreamPrompt;
+    public reactor.core.publisher.Flux<String> streamAssistant(Map<String, Object> data) {
         if (!aiEnabled) {
-            return reactor.core.publisher.Flux.just("{\"text\":\"AI功能已关闭\"}");
-        }
-        if (aiUseMock) {
-            return reactor.core.publisher.Flux.just("{\"text\":\"AI演示模式已启用\"}");
-        }
-        if (promptText == null || promptText.isBlank()) {
-            return reactor.core.publisher.Flux.just("{\"text\":\"AI提示词未配置\"}");
+            return reactor.core.publisher.Flux.just("{\"type\":\"error\",\"content\":\"AI功能已关闭\"}");
         }
 
-        try {
-            String finalPrompt = buildPrompt(promptText, data);
-            
-            return chatClient.prompt()
-                .user(finalPrompt)
-                .stream()
-                .content()
-                .map(content -> {
-                    try {
-                        return new ObjectMapper().writeValueAsString(Map.of("text", content));
-                    } catch (Exception e) {
-                        return "{\"text\":\"\"}";
+        Map<String, Object> claims = (Map<String, Object>) ThreadLocalUtil.get();
+        String role = claims != null ? String.valueOf(claims.get("role")) : "UNKNOWN";
+        Long userId = claims != null && claims.get("id") != null ? Long.valueOf(claims.get("id").toString()) : null;
+        String question = data != null && data.get("question") != null ? data.get("question").toString() : "";
+
+        if (question.isBlank()) {
+            return reactor.core.publisher.Flux.just("{\"type\":\"error\",\"content\":\"问题不能为空\"}");
+        }
+
+        return reactor.core.publisher.Flux.defer(() -> {
+            try {
+                if (claims != null) {
+                    ThreadLocalUtil.set(claims);
+                }
+
+                aiMemoryService.saveMemory(userId, role, "user", question);
+                String memoryContext = aiMemoryService.buildMemoryContext(userId);
+                String ragContext = aiKnowledgeService.buildRagContext(question);
+
+                reactor.core.publisher.Flux<String> thinkingFlux = reactor.core.publisher.Flux.just(
+                    "{\"type\":\"thinking\",\"content\":\"正在分析意图...\"}");
+
+                String plannerResponse;
+                try {
+                    plannerResponse = chatClient.prompt()
+                        .system(AiPrompts.plannerSystemPrompt())
+                        .user(buildPlannerUserPrompt(question, role, claims, memoryContext, ragContext))
+                        .call()
+                        .content();
+                } catch (Exception e) {
+                    return reactor.core.publisher.Flux.just(
+                        "{\"type\":\"error\",\"content\":\"AI服务不可用: " + escapeJson(e.getMessage()) + "\"}");
+                }
+
+                Map<String, Object> plan = parseJson(plannerResponse);
+
+                if (plan != null && "tool_call".equals(plan.get("type"))) {
+                    List<Map<String, Object>> toolCalls = (List<Map<String, Object>>) plan.get("tool_calls");
+                    if (toolCalls != null && !toolCalls.isEmpty()) {
+                        List<Map<String, Object>> toolResults = new ArrayList<>();
+                        for (Map<String, Object> call : toolCalls) {
+                            String name = call.get("name") == null ? "" : call.get("name").toString();
+                            Map<String, Object> args = call.get("args") instanceof Map ? (Map<String, Object>) call.get("args") : new HashMap<>();
+                            Object result;
+                            try {
+                                result = aiToolExecutor.normalizeToolResult(aiToolExecutor.executeTool(name, args, claims));
+                            } catch (Exception ex) {
+                                result = Map.of("error", ex.getMessage() == null ? "工具执行失败" : ex.getMessage());
+                            }
+                            Map<String, Object> tr = new HashMap<>();
+                            tr.put("name", name);
+                            tr.put("result", result);
+                            toolResults.add(tr);
+                        }
+
+                        String toolStartJson;
+                        String toolEndJson;
+                        try {
+                            toolStartJson = "{\"type\":\"tool_start\",\"tool_calls\":" + objectMapper.writeValueAsString(toolCalls) + "}";
+                            toolEndJson = "{\"type\":\"tool_end\",\"results\":" + objectMapper.writeValueAsString(toolResults) + "}";
+                        } catch (Exception ex) {
+                            toolStartJson = "{\"type\":\"tool_start\",\"tool_calls\":[]}";
+                            toolEndJson = "{\"type\":\"tool_end\",\"results\":[]}";
+                        }
+
+                        reactor.core.publisher.Flux<String> toolStartFlux = reactor.core.publisher.Flux.just(toolStartJson);
+                        reactor.core.publisher.Flux<String> toolEndFlux = reactor.core.publisher.Flux.just(toolEndJson);
+
+                        StringBuilder fullAnswer = new StringBuilder();
+                        reactor.core.publisher.Flux<String> answerFlux = chatClient.prompt()
+                            .system(AiPrompts.finalSystemPrompt())
+                            .user(buildFinalUserPrompt(question, role, toolResults, memoryContext, ragContext))
+                            .stream()
+                            .content()
+                            .map(chunk -> {
+                                fullAnswer.append(chunk);
+                                try {
+                                    Map<String, String> m = new HashMap<>();
+                                    m.put("type", "answer");
+                                    m.put("content", chunk);
+                                    return objectMapper.writeValueAsString(m);
+                                } catch (Exception e) {
+                                    return "{\"type\":\"answer\",\"content\":\"\"}";
+                                }
+                            });
+
+                        return reactor.core.publisher.Flux.concat(
+                            thinkingFlux, toolStartFlux, toolEndFlux, answerFlux
+                        ).doFinally(signal -> {
+                            aiMemoryService.saveMemory(userId, role, "assistant", fullAnswer.toString());
+                            ThreadLocalUtil.remove();
+                        });
                     }
-                });
-        } catch (Exception e) {
-            e.printStackTrace();
-            return reactor.core.publisher.Flux.just("{\"text\":\"生成报告时发生错误: " + e.getMessage() + "\"}");
-        }
+                }
+
+                // Simple answer (no tool calls)
+                String answer = plan != null && plan.get("answer") != null
+                    ? String.valueOf(plan.get("answer"))
+                    : plannerResponse;
+                aiMemoryService.saveMemory(userId, role, "assistant", answer);
+                ThreadLocalUtil.remove();
+                try {
+                    Map<String, String> m = new HashMap<>();
+                    m.put("type", "answer");
+                    m.put("content", answer);
+                    return reactor.core.publisher.Flux.concat(thinkingFlux,
+                        reactor.core.publisher.Flux.just(objectMapper.writeValueAsString(m)));
+                } catch (Exception e) {
+                    return thinkingFlux;
+                }
+            } catch (Exception e) {
+                ThreadLocalUtil.remove();
+                return reactor.core.publisher.Flux.just(
+                    "{\"type\":\"error\",\"content\":\"" + escapeJson(e.getMessage()) + "\"}");
+            }
+        }).subscribeOn(Schedulers.boundedElastic());
     }
 
-    @Override
-    public Map<String, Object> generateClassAnalysis(Map<String, Object> data) {
-        String promptText = classAnalysisPrompt;
-        if (!aiEnabled) {
-            throw new RuntimeException("AI功能已关闭");
-        }
-        if (aiUseMock) {
-            return getMockClassAnalysis();
-        }
-        if (promptText == null || promptText.isBlank()) {
-            throw new RuntimeException("AI提示词未配置");
-        }
-            
-        return callAi(promptText, data);
+    private String escapeJson(String s) {
+        if (s == null) return "";
+        return s.replace("\\", "\\\\").replace("\"", "\\\"").replace("\n", "\\n");
     }
 
-    @Override
-    public Map<String, Object> generateStudentAdvice(Map<String, Object> data) {
-        String promptText = studentAdvicePrompt;
-        if (!aiEnabled) {
-            throw new RuntimeException("AI功能已关闭");
+    private Map<String, Object> parseJson(String text) {
+        if (text == null) return null;
+        String cleaned = text.trim();
+        if (cleaned.startsWith("```")) {
+            int firstLine = cleaned.indexOf("\n");
+            if (firstLine > -1) {
+                cleaned = cleaned.substring(firstLine + 1);
+            }
+            if (cleaned.endsWith("```")) {
+                cleaned = cleaned.substring(0, cleaned.length() - 3);
+            }
+            cleaned = cleaned.trim();
         }
-        if (aiUseMock) {
-            return getMockStudentAdvice();
-        }
-        if (promptText == null || promptText.isBlank()) {
-            throw new RuntimeException("AI提示词未配置");
-        }
-            
-        return callAi(promptText, data);
-    }
-
-    private Map<String, Object> callAi(String promptText, Map<String, Object> data) {
-        System.out.println("AI Service: Calling AI with data: " + data);
         try {
-            String finalPrompt = buildPrompt(promptText, data);
-            
-            String response = chatClient.prompt()
-                .user(finalPrompt)
-                .call()
-                .content();
-            
-            System.out.println("AI Service: Response received: " + response);
-            
-            // Clean up markdown code blocks if present
-            response = response.replace("```json", "").replace("```", "").trim();
-            return new ObjectMapper().readValue(response, Map.class);
+            return objectMapper.readValue(cleaned, Map.class);
         } catch (Exception e) {
-            System.err.println("AI Service Error Stack Trace:");
-            e.printStackTrace();
-            throw new RuntimeException("AI服务调用失败: " + e.getMessage());
+            return null;
         }
-    }
-    
-    private String buildPrompt(String promptText, Map<String, Object> data) throws Exception {
-        String json = new ObjectMapper().writeValueAsString(data);
-        if (maxInputLength > 0 && json.length() > maxInputLength) {
-            json = json.substring(0, maxInputLength);
-        }
-        return promptText.replace("{data}", json);
     }
 
-    private Map<String, Object> getMockClassAnalysis() {
-        Map<String, Object> mock = new HashMap<>();
-        mock.put("analysis", "（演示模式）该班级整体成绩表现良好，平均分处于中上水平。方差较大说明学生之间存在一定差距，部分学生基础薄弱。");
-        mock.put("key_findings", List.of("平均分超过历史水平", "及格率达到90%", "两极分化趋势明显"));
-        mock.put("suggestions", List.of("建议开展优生带差生的小组学习活动", "加强基础知识的日常测验"));
-        return mock;
+    private String buildPlannerUserPrompt(String question, String role, Map<String, Object> claims, String memoryContext, String ragContext) {
+        Map<String, Object> userInfo = new HashMap<>();
+        if (claims != null) {
+            userInfo.put("role", claims.get("role"));
+            userInfo.put("name", claims.get("name"));
+            userInfo.put("id", claims.get("id"));
+        } else {
+            userInfo.put("role", role);
+        }
+        try {
+            String json = objectMapper.writeValueAsString(userInfo);
+            return "用户问题: " + question + "\n用户信息: " + escapeTemplate(json) + "\n记忆: " + escapeTemplate(memoryContext) + "\n检索资料: " + escapeTemplate(ragContext);
+        } catch (Exception e) {
+            return "用户问题: " + question + "\n用户信息: " + escapeTemplate(String.valueOf(userInfo)) + "\n记忆: " + escapeTemplate(memoryContext) + "\n检索资料: " + escapeTemplate(ragContext);
+        }
     }
-    
-    private Map<String, Object> getMockStudentAdvice() {
-        Map<String, Object> mock = new HashMap<>();
-        mock.put("progress_analysis", "（演示模式）你的数学成绩有明显提升，说明最近的学习方法很有效。");
-        mock.put("regression_analysis", "英语成绩略有下滑，可能是词汇量积累不足导致的。");
-        mock.put("advices", List.of("每天坚持背诵30个英语单词", "整理数学错题本，每周复习一次", "保持目前的理科学习节奏"));
-        mock.put("encouragement", "保持热爱，奔赴山海！你的努力终将获得回报。");
-        return mock;
+
+    private String buildFinalUserPrompt(String question, String role, List<Map<String, Object>> toolResults, String memoryContext, String ragContext) {
+        try {
+            String json = objectMapper.writeValueAsString(toolResults);
+            return "用户问题: " + question + "\n用户角色: " + role + "\n工具结果: " + escapeTemplate(json) + "\n记忆: " + escapeTemplate(memoryContext) + "\n检索资料: " + escapeTemplate(ragContext);
+        } catch (Exception e) {
+            return "用户问题: " + question + "\n用户角色: " + role + "\n工具结果: " + escapeTemplate(String.valueOf(toolResults)) + "\n记忆: " + escapeTemplate(memoryContext) + "\n检索资料: " + escapeTemplate(ragContext);
+        }
+    }
+
+    private String escapeTemplate(String value) {
+        if (value == null) return "";
+        return value.replace("{", "\\{").replace("}", "\\}");
     }
 }

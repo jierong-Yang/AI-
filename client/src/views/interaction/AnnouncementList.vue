@@ -17,6 +17,8 @@
       </el-button>
     </div>
 
+
+
     <el-timeline style="margin-top: 20px;">
       <el-timeline-item v-for="(item, index) in list" :key="index" :timestamp="item.createTime" placement="top">
         <el-card>
@@ -35,7 +37,6 @@
             </el-button>
           </p>
           
-          <!-- Replies Section -->
           <div v-if="item.showReplies" style="margin-top: 10px; background: #f9f9f9; padding: 10px; border-radius: 4px;">
             <div v-if="item.replies && item.replies.length > 0">
                 <div v-for="reply in item.replies" :key="reply.id" style="border-bottom: 1px solid #eee; padding: 5px 0;">
@@ -48,7 +49,6 @@
             </div>
             <div v-else style="text-align: center; color: #999; padding: 10px;">暂无回复</div>
             
-            <!-- Reply Input -->
             <div style="margin-top: 10px; display: flex;">
               <el-input v-model="item.replyContent" placeholder="写下你的回复..." size="small" />
               <el-button type="primary" size="small" style="margin-left: 10px;" @click="handleReply(item)">回复</el-button>
@@ -115,13 +115,11 @@ const canPost = computed(() => {
   if (activeTab.value === 'ANNOUNCEMENT') {
     return role === 'TEACHER' || role === 'ADMIN'
   }
-  return true // QA and DISCUSSION open to all
+  return true
 })
 
 const canDelete = (item) => {
   if (role === 'ADMIN') return true
-  // Check if current user is author (need user ID in post response but simplified to name check or relying on backend)
-  // Ideally backend checks, but for UI visibility:
   return userStore.userInfo.name === item.authorName
 }
 
@@ -230,3 +228,7 @@ onMounted(() => {
   fetchData()
 })
 </script>
+
+<style scoped>
+
+</style>

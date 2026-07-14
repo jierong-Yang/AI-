@@ -1,31 +1,45 @@
 server:
   port: 8080
+  tomcat:
+    max-connections: 200
+    threads:
+      max: 50
+      min-spare: 10
+    accept-count: 100
 
 spring:
   datasource:
     driver-class-name: com.mysql.cj.jdbc.Driver
-    url: jdbc:mysql://localhost:3306/sgms_db?useUnicode=true&characterEncoding=utf-8&serverTimezone=Asia/Shanghai
+    url: jdbc:mysql://localhost:3306/sgms_db?useUnicode=true&characterEncoding=utf-8&serverTimezone=Asia/Shanghai&cachePrepStmts=true&useServerPrepStmts=true&cacheResultSetMetadata=true
     username: root
     password: 1234
+    hikari:
+      minimum-idle: 5
+      maximum-pool-size: 20
+      idle-timeout: 30000
+      max-lifetime: 180000
+      connection-timeout: 30000
+      connection-test-query: SELECT 1
   data:
     redis:
       host: 127.0.0.1
       port: 6379
       database: 2
       password: 123456
+      lettuce:
+        pool:
+          max-active: 16
+          max-idle: 8
+          min-idle: 4
+      timeout: 3000ms
   ai:
-    dashscope:
-      api-key: ${DASHSCOPE_API_KEY:}
+    openai:
+      api-key: sk-653c2e749b2b42dabb40d54fd8321e6d
+      base-url: https://api.deepseek.com
       chat:
-         options:
-           model: qwen-turbo
-           temperature: 0.8  # 控制生成文本的随机性
-           top_p: 0.8  # 控制生成文本的多样性
-      embedding:
         options:
-          dimensions: 1536
-          model: text-embedding-v4
-      # read-timeout: 30000 # Note: Check if supported by specific starter version, usually handled via client config
+          model: deepseek-chat
+          temperature: 0.8
   jackson:
     time-zone: GMT+8
     date-format: yyyy-MM-dd HH:mm:ss
@@ -33,7 +47,7 @@ spring:
 mybatis-plus:
   configuration:
     map-underscore-to-camel-case: true
-    log-impl: org.apache.ibatis.logging.stdout.StdOutImpl
+    # 生产环境请关闭SQL日志以提升性能
   mapper-locations: classpath:mapper/*.xml
   global-config:
     db-config:
@@ -47,68 +61,3 @@ pagehelper:
 sgms:
   ai:
     enabled: true
-    use-mock: false
-    max-input-length: 4000
-    prompts:
-      class-analysis-stream: |-
-        你是一名资深教育数据分析专家，请根据提供的班级成绩数据，生成一份**简明扼要**的"智能教学分析报告"。
-
-        数据内容：
-        {data}
-
-        请严格按照以下Markdown格式输出（**字体排版要求：关键指标和结论必须加粗**，段落简短）：
-
-        # 1. 执行摘要
-        （50字以内，一针见血地指出核心问题和亮点）
-
-        # 2. 详细分析
-        ## 2.1 数据趋势
-        - **平均分**：...
-        - **极值分布**：...
-        - **及格率**：...
-
-        ## 2.2 异常诊断
-        （使用简短列表指出两极分化、特定短板等问题）
-
-        # 3. 改进建议
-        ## 3.1 🔴 紧急 (Urgent)
-        - **问题**: ...
-        - **对策**: ...
-
-        ## 3.2 🟡 重要 (Important)
-        - **建议**: ...
-
-        ## 3.3 🔵 常规 (Normal)
-        - **优化**: ...
-
-        # 4. 寄语
-        （请从中国古代诗词库中**随机挑选**一句寓意积极向上、与当前班级学情相匹配的诗词。**严禁使用'长风破浪会有时'**。
-        例如：成绩好可用'春风得意马蹄疾'；需努力可用'宝剑锋从磨砺出'、'千淘万漉虽辛苦'、'咬定青山不放松'等。
-        请确保每次生成的诗词具有新鲜感，并附带一句简短的教育寓意）
-      class-analysis: |-
-        你是一名教学专家，请根据以下班级成绩数据生成200字内的分析报告：
-        {data}
-        要求：指出3个显著特征，给出2条教学建议
-        请直接返回JSON格式，不要包含Markdown标记，格式如下：
-        {
-          "analysis": "文本分析内容",
-          "key_findings": ["特征1", "特征2", "特征3"],
-          "suggestions": ["建议1", "建议2"]
-        }
-      student-advice: |-
-        你是一位拥有20年经验的资深学业规划导师。请深入分析以下学生的成绩数据，挖掘其学习潜力与短板，并提供极具针对性的指导方案。
-
-        学生成绩数据：
-        {data}
-
-        请严格按照以下JSON格式返回（不要使用Markdown代码块，直接返回纯JSON字符串）：
-        {
-          "progress_analysis": "这里填写亮点分析。识别成绩优异或稳步上升的学科，分析其背后的核心能力（如逻辑思维、语言感悟等），并给予高度肯定。（100字以内）",
-          "regression_analysis": "这里填写诊断分析。温和但精准地指出成绩波动较大或处于低分段的学科，分析可能的成因（如基础薄弱、方法不当、考试心态等）。（100字以内）",
-          "advices": [
-            "建议1：针对短板学科的具体提升策略（例如：错题本管理法、费曼学习法、间隔重复复习法等），需可操作性强。",
-            "建议2：关于时间管理或考试技巧的建议。",
-            "建议3：关于学科交叉融合或优势学科保持的建议。"
-          ],
-          "encouragement": "这里填写一句富有哲理的励志寄语，可以是一句中国古诗词（附带简短释义），或者一句能够激发内在动力的名言。语气要真诚、温暖、有力。"
-        }

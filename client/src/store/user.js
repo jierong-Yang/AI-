@@ -1,11 +1,9 @@
 import { defineStore } from 'pinia'
 import { ref } from 'vue'
-import { useRouter } from 'vue-router'
 
 export const useUserStore = defineStore('user', () => {
   const token = ref(localStorage.getItem('token') || '')
   const userInfo = ref(JSON.parse(localStorage.getItem('userInfo') || '{}'))
-  const router = useRouter()
 
   function setToken(newToken) {
     token.value = newToken
@@ -22,7 +20,6 @@ export const useUserStore = defineStore('user', () => {
     userInfo.value = {}
     localStorage.removeItem('token')
     localStorage.removeItem('userInfo')
-    // router.push('/login') // Can't use router here directly sometimes, better in component
     window.location.href = '/login'
   }
 

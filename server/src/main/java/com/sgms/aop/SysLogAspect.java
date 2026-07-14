@@ -33,11 +33,14 @@ public class SysLogAspect {
         long endTime = System.currentTimeMillis();
         long executeTime = endTime - beginTime;
 
+        // Get Request
+        HttpServletRequest request = ((ServletRequestAttributes) RequestContextHolder.currentRequestAttributes()).getRequest();
+
         SysLog logEntity = new SysLog();
         logEntity.setCreateTime(LocalDateTime.now());
         logEntity.setTime(executeTime);
         logEntity.setOperation(sysLog.operation());
-        logEntity.setMethod(joinPoint.getSignature().toString());
+        logEntity.setMethod(request.getMethod());
         
         // Args
         Object[] args = joinPoint.getArgs();
@@ -60,7 +63,6 @@ public class SysLogAspect {
         }
 
         // IP
-        HttpServletRequest request = ((ServletRequestAttributes) RequestContextHolder.currentRequestAttributes()).getRequest();
         logEntity.setIp(request.getRemoteAddr());
 
         sysLogService.save(logEntity);

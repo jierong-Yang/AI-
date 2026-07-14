@@ -78,25 +78,35 @@ CREATE TABLE `grade` (
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COMMENT='成绩记录表';
 
 -- ----------------------------
--- Table structure for attendance
+-- Table structure for ai_memory
 -- ----------------------------
-DROP TABLE IF EXISTS `attendance`;
-CREATE TABLE `attendance` (
+DROP TABLE IF EXISTS `ai_memory`;
+CREATE TABLE `ai_memory` (
   `id` bigint NOT NULL AUTO_INCREMENT COMMENT '主键ID',
-  `student_id` bigint NOT NULL COMMENT '学生ID',
-  `course_id` bigint NOT NULL COMMENT '课程ID',
-  `attendance_date` date NOT NULL COMMENT '考勤日期',
-  `status` tinyint NOT NULL COMMENT '状态: 1-出勤, 2-迟到, 3-早退, 4-请假, 5-缺席',
-  `create_time` datetime DEFAULT CURRENT_TIMESTAMP,
-  `update_time` datetime DEFAULT CURRENT_TIMESTAMP ON UPDATE CURRENT_TIMESTAMP,
+  `user_id` bigint NOT NULL COMMENT '用户ID',
+  `role` varchar(20) DEFAULT NULL COMMENT '角色',
+  `type` varchar(20) NOT NULL COMMENT '类型: user/assistant/system',
+  `content` text NOT NULL COMMENT '内容',
+  `create_time` datetime DEFAULT CURRENT_TIMESTAMP COMMENT '创建时间',
   PRIMARY KEY (`id`),
-  UNIQUE KEY `uk_attendance` (`student_id`, `course_id`, `attendance_date`),
-  KEY `idx_attendance_student_id` (`student_id`),
-  KEY `idx_attendance_course_id` (`course_id`),
-  KEY `idx_attendance_date` (`attendance_date`),
-  CONSTRAINT `fk_attendance_student` FOREIGN KEY (`student_id`) REFERENCES `student` (`id`) ON DELETE CASCADE,
-  CONSTRAINT `fk_attendance_course` FOREIGN KEY (`course_id`) REFERENCES `course` (`id`) ON DELETE CASCADE
-) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COMMENT='考勤记录表';
+  KEY `idx_ai_memory_user_id` (`user_id`),
+  KEY `idx_ai_memory_create_time` (`create_time`)
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COMMENT='AI记忆表';
+
+-- ----------------------------
+-- Table structure for ai_knowledge
+-- ----------------------------
+DROP TABLE IF EXISTS `ai_knowledge`;
+CREATE TABLE `ai_knowledge` (
+  `id` bigint NOT NULL AUTO_INCREMENT COMMENT '主键ID',
+  `title` varchar(200) DEFAULT NULL COMMENT '标题',
+  `source` varchar(200) DEFAULT NULL COMMENT '来源',
+  `content` longtext NOT NULL COMMENT '内容',
+  `create_time` datetime DEFAULT CURRENT_TIMESTAMP COMMENT '创建时间',
+  PRIMARY KEY (`id`),
+  KEY `idx_ai_knowledge_title` (`title`),
+  KEY `idx_ai_knowledge_source` (`source`)
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COMMENT='AI知识库表';
 
 -- ----------------------------
 -- Initial Data

@@ -93,18 +93,6 @@ const submitForm = () => {
 onMounted(() => {
   fetchData()
 })
-
-import { watch } from 'vue'
-import { useRoute } from 'vue-router'
-const route = useRoute()
-watch(
-  () => route.path,
-  (newPath) => {
-    if (newPath === '/course') {
-      fetchData()
-    }
-  }
-)
 </script>
 
 <template>

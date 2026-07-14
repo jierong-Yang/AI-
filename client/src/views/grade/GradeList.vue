@@ -2,7 +2,6 @@
 import { ref, reactive, onMounted } from 'vue'
 import { getCourseList, getGradePage, exportGrades, updateGrade, deleteGrade, getStudentPage, addGradeBatch } from '@/api'
 import { ElMessage, ElMessageBox } from 'element-plus'
-import * as XLSX from 'xlsx'
 
 const loading = ref(false)
 const tableData = ref([])

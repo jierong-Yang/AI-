@@ -1,6 +1,6 @@
 <template>
-  <div class="app-container">
-    <div class="filter-container">
+  <div>
+    <div class="filter-bar">
       <el-input v-model="queryParams.name" placeholder="姓名" style="width: 200px;" class="filter-item" @keyup.enter="handleQuery" />
       <el-button type="primary" :icon="Search" @click="handleQuery">搜索</el-button>
       <el-button type="primary" :icon="Plus" @click="handleAdd">新增用户</el-button>
@@ -25,7 +25,7 @@
       </el-table-column>
     </el-table>
 
-    <div class="pagination-container">
+    <div class="pagination-wrapper">
       <el-pagination
         v-model:current-page="queryParams.page"
         v-model:page-size="queryParams.pageSize"
@@ -35,7 +35,6 @@
       />
     </div>
 
-    <!-- Dialog -->
     <el-dialog :title="dialog.title" v-model="dialog.visible" width="500px">
       <el-form ref="formRef" :model="form" :rules="rules" label-width="80px">
         <el-form-item label="用户名" prop="username">
@@ -56,23 +55,19 @@
         </el-form-item>
       </el-form>
       <template #footer>
-        <div class="dialog-footer">
-          <el-button @click="dialog.visible = false">取消</el-button>
-          <el-button type="primary" @click="submitForm">确定</el-button>
-        </div>
+        <el-button @click="dialog.visible = false">取消</el-button>
+        <el-button type="primary" @click="submitForm">确定</el-button>
       </template>
     </el-dialog>
   </div>
 </template>
 
 <script setup>
-import { ref, reactive, onMounted, watch } from 'vue'
+import { ref, reactive, onMounted } from 'vue'
 import { Search, Plus, Edit, Delete } from '@element-plus/icons-vue'
 import { getUserPage, addUser, updateUser, deleteUser } from '@/api'
 import { ElMessage, ElMessageBox } from 'element-plus'
-import { useRoute } from 'vue-router'
 
-const route = useRoute()
 const loading = ref(false)
 const userList = ref([])
 const total = ref(0)
@@ -184,12 +179,12 @@ onMounted(() => {
 </script>
 
 <style scoped>
-.filter-container {
+.filter-bar {
   margin-bottom: 20px;
   display: flex;
   gap: 10px;
 }
-.pagination-container {
+.pagination-wrapper {
   margin-top: 20px;
   display: flex;
   justify-content: flex-end;

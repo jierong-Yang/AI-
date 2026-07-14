@@ -2,20 +2,7 @@
 import { ref, reactive, onMounted } from 'vue'
 import { getStudentPage, addStudent, updateStudent, deleteStudent, exportStudents, getStudentClasses } from '@/api'
 import { ElMessage, ElMessageBox } from 'element-plus'
-import * as XLSX from 'xlsx'
 import { useUserStore } from '@/store/user'
-import { watch } from 'vue'
-import { useRoute } from 'vue-router'
-
-const route = useRoute()
-watch(
-  () => route.path,
-  (newPath) => {
-    if (newPath === '/student') {
-      fetchData()
-    }
-  }
-)
 
 const userStore = useUserStore()
 const isAdmin = userStore.userInfo.role === 'ADMIN'
@@ -113,10 +100,6 @@ const handleDelete = (id) => {
     ElMessage.success('删除成功')
     fetchData()
   })
-}
-
-const handleSelectionChange = (val) => {
-  // Store selected rows if needed for bulk delete/export
 }
 
 const submitForm = () => {

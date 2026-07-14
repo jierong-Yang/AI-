@@ -58,11 +58,11 @@ public interface GradeMapper extends BaseMapper<Grade> {
 
     @Select("<script>" +
             "SELECT " +
-            "  SUM(CASE WHEN g.score < 60 THEN 1 ELSE 0 END) as below60, " +
-            "  SUM(CASE WHEN g.score >= 60 AND g.score < 70 THEN 1 ELSE 0 END) as s60to69, " +
-            "  SUM(CASE WHEN g.score >= 70 AND g.score < 80 THEN 1 ELSE 0 END) as s70to79, " +
-            "  SUM(CASE WHEN g.score >= 80 AND g.score < 90 THEN 1 ELSE 0 END) as s80to89, " +
-            "  SUM(CASE WHEN g.score >= 90 THEN 1 ELSE 0 END) as above90 " +
+            "  SUM(CASE WHEN g.score &lt; 60 THEN 1 ELSE 0 END) as below60, " +
+            "  SUM(CASE WHEN g.score &gt;= 60 AND g.score &lt; 70 THEN 1 ELSE 0 END) as s60to69, " +
+            "  SUM(CASE WHEN g.score &gt;= 70 AND g.score &lt; 80 THEN 1 ELSE 0 END) as s70to79, " +
+            "  SUM(CASE WHEN g.score &gt;= 80 AND g.score &lt; 90 THEN 1 ELSE 0 END) as s80to89, " +
+            "  SUM(CASE WHEN g.score &gt;= 90 THEN 1 ELSE 0 END) as above90 " +
             "FROM grade g " +
             "JOIN student s ON g.student_id = s.id " +
             "WHERE 1=1 " +

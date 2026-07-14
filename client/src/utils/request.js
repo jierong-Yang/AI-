@@ -5,7 +5,7 @@ import router from '@/router'
 
 const service = axios.create({
   baseURL: '/api',
-  timeout: 5000
+  timeout: 15000
 })
 
 service.interceptors.request.use(
@@ -56,7 +56,11 @@ service.interceptors.response.use(
     }
   },
   (error) => {
-    ElMessage.error(error.message)
+    if (error.code === 'ECONNABORTED' || (error.message && error.message.includes('timeout'))) {
+      ElMessage.error('请求超时，请稍后重试')
+    } else {
+      ElMessage.error(error.message)
+    }
     return Promise.reject(error)
   }
 )
