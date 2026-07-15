@@ -6,7 +6,7 @@
       <el-tab-pane label="讨论区" name="DISCUSSION" />
     </el-tabs>
 
-    <div class="filter-container" style="margin-top: 10px;">
+    <div class="filter-actions">
       <el-button 
         type="primary" 
         :icon="Plus" 
@@ -58,7 +58,7 @@
       </el-timeline-item>
     </el-timeline>
 
-    <div style="display: flex; justify-content: center; margin-top: 20px;">
+    <div class="pagination-wrapper">
         <el-pagination
           background
           layout="prev, pager, next"
@@ -230,5 +230,9 @@ onMounted(() => {
 </script>
 
 <style scoped>
-
+.pagination-wrapper {
+  display: flex;
+  justify-content: center;
+  margin-top: var(--space-6);
+}
 </style>

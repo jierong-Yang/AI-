@@ -129,72 +129,68 @@ if (savedUsername) {
   display: flex;
   align-items: center;
   justify-content: center;
-  background-color: #f5f7fa;
-  padding: 20px;
+  background-color: var(--bg-page);
+  padding: var(--space-6);
 }
 
 .login-card {
   width: 100%;
   max-width: 400px;
-  background: #ffffff;
-  padding: 40px;
-  border-radius: 8px;
-  box-shadow: 0 4px 20px rgba(0, 0, 0, 0.05);
-  transition: box-shadow 0.3s ease;
-}
-
-.login-card:hover {
-  box-shadow: 0 6px 24px rgba(0, 0, 0, 0.08);
+  background: var(--bg-card);
+  padding: var(--space-8);
+  border-radius: var(--border-radius);
+  border: 1px solid var(--border-color);
+  box-shadow: var(--shadow-1);
 }
 
 .login-header {
   text-align: center;
-  margin-bottom: 40px;
+  margin-bottom: var(--space-8);
 }
 
 .app-title {
-  font-size: 28px;
+  font-size: var(--text-xl);
   font-weight: 600;
-  color: #303133;
-  margin: 0 0 10px 0;
+  color: var(--text-primary);
+  margin: 0 0 var(--space-2) 0;
   letter-spacing: 1px;
 }
 
 .app-subtitle {
-  font-size: 14px;
-  color: #909399;
+  font-size: var(--text-sm);
+  color: var(--text-tertiary);
   margin: 0;
   font-weight: 400;
 }
 
 .login-form {
-  margin-bottom: 20px;
+  margin-bottom: var(--space-6);
 }
 
 .minimal-input :deep(.el-input__wrapper) {
-  box-shadow: 0 0 0 1px #dcdfe6 inset;
+  box-shadow: 0 0 0 1px var(--border-color) inset;
   transition: all 0.2s;
 }
 
 .minimal-input :deep(.el-input__wrapper.is-focus) {
-  box-shadow: 0 0 0 1px #409EFF inset;
+  box-shadow: 0 0 0 1px var(--color-primary) inset;
 }
 
 .form-options {
   display: flex;
   justify-content: space-between;
   align-items: center;
-  margin-bottom: 24px;
+  margin-bottom: var(--space-6);
 }
 
 .forgot-password {
-  font-size: 14px;
-  color: #909399;
+  font-size: var(--text-sm);
+  color: var(--text-tertiary);
   transition: color 0.3s;
 }
 
 .forgot-password:hover {
-  color: #409EFF;
+  color: var(--color-primary);
 }
 
 .login-btn {
@@ -206,24 +202,23 @@ if (savedUsername) {
 
 .login-footer {
   text-align: center;
-  margin-top: 30px;
+  margin-top: var(--space-8);
 }
 
 .copyright {
-  font-size: 12px;
-  color: #C0C4CC;
+  font-size: var(--text-xs);
+  color: var(--text-tertiary);
 }
 
-/* Responsive adjustments */
 @media (max-width: 480px) {
   .login-card {
-    padding: 30px 20px;
+    padding: var(--space-6);
     box-shadow: none;
     background: transparent;
   }
   
   .login-container {
-    background-color: #ffffff;
+    background-color: var(--bg-card);
     align-items: flex-start;
     padding-top: 60px;
   }

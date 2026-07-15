@@ -201,7 +201,7 @@ const handleLogout = () => {
 }
 
 .aside-container {
-  background-color: #304156;
+  background-color: var(--bg-sidebar);
   transition: width 0.3s;
   overflow: hidden;
 }
@@ -211,9 +211,9 @@ const handleLogout = () => {
 }
 
 .logo-container {
-  height: 60px;
-  line-height: 60px;
-  background: #2b3649;
+  height: var(--header-height);
+  line-height: var(--header-height);
+  background: #2d3748;
   text-align: center;
   overflow: hidden;
 }
@@ -221,26 +221,26 @@ const handleLogout = () => {
 .logo-text {
   color: #fff;
   font-weight: 600;
-  font-size: 18px;
+  font-size: var(--text-base);
   vertical-align: middle;
 }
 
 .logo-text-mini {
   color: #fff;
   font-weight: 600;
-  font-size: 20px;
+  font-size: var(--text-lg);
   vertical-align: middle;
 }
 
 .header-container {
-  background-color: #fff;
-  border-bottom: 1px solid #d8dce5;
-  box-shadow: 0 1px 4px rgba(0,21,41,.08);
+  background-color: var(--bg-card);
+  border-bottom: 1px solid var(--border-color);
+  box-shadow: var(--shadow-1);
   display: flex;
   justify-content: space-between;
   align-items: center;
-  height: 60px;
-  padding: 0 20px;
+  height: var(--header-height);
+  padding: 0 var(--space-6);
 }
 
 .header-left {
@@ -249,7 +249,7 @@ const handleLogout = () => {
 }
 
 .collapse-btn {
-  margin-right: 20px;
+  margin-right: var(--space-6);
   cursor: pointer;
   display: flex;
   align-items: center;
@@ -257,7 +257,7 @@ const handleLogout = () => {
 }
 
 .collapse-btn:hover {
-  color: #409EFF;
+  color: var(--color-primary);
 }
 
 .header-right {
@@ -269,26 +269,25 @@ const handleLogout = () => {
   cursor: pointer;
   display: flex;
   align-items: center;
-  color: #5a5e66;
+  color: var(--text-secondary);
   transition: color 0.3s;
 }
 
 .avatar-wrapper:hover {
-  color: #409EFF;
+  color: var(--color-primary);
 }
 
 .username {
   font-weight: 500;
-  margin-right: 5px;
+  margin-right: var(--space-1);
 }
 
 .main-container {
-  background-color: #f0f2f5;
-  padding: 20px;
+  background-color: var(--bg-page);
+  padding: var(--space-6);
   overflow-y: auto;
 }
 
-/* Fade transition */
 .fade-enter-active,
 .fade-leave-active {
   transition: opacity 0.2s ease;

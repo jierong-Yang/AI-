@@ -72,13 +72,14 @@ onMounted(() => {
 
 <style scoped>
 .welcome-card {
-  margin-bottom: 20px;
-  background: linear-gradient(135deg, #409EFF 0%, #337ecc 100%);
+  margin-bottom: var(--space-6);
+  background: #1e3a5f;
   color: #fff;
+  border: none;
 }
 
 .welcome-card :deep(.el-card__body) {
-  padding: 28px 32px;
+  padding: var(--space-6) var(--space-8);
 }
 
 .welcome-content {
@@ -88,15 +89,14 @@ onMounted(() => {
 }
 
 .welcome-info h2 {
-  margin: 0 0 8px 0;
-  font-size: 22px;
-  font-weight: 600;
+  margin: 0 0 var(--space-2) 0;
+  font-size: var(--text-xl);
 }
 
 .welcome-subtitle {
-  margin: 0 0 12px 0;
+  margin: 0 0 var(--space-3) 0;
   opacity: 0.85;
-  font-size: 14px;
+  font-size: var(--text-sm);
 }
 
 .card-header {
@@ -106,13 +106,13 @@ onMounted(() => {
 }
 
 .card-title {
-  font-size: 16px;
+  font-size: var(--text-base);
   font-weight: 600;
 }
 
 .announcement-item {
-  border-bottom: 1px solid #ebeef5;
-  padding: 12px 0;
+  border-bottom: 1px solid var(--border-color);
+  padding: var(--space-3) 0;
 }
 
 .announcement-item:last-child {
@@ -124,25 +124,25 @@ onMounted(() => {
   display: flex;
   justify-content: space-between;
   align-items: center;
-  margin-bottom: 6px;
+  margin-bottom: var(--space-1);
 }
 
 .announcement-header h4 {
   margin: 0;
-  font-size: 15px;
+  font-size: var(--text-sm);
 }
 
 .announcement-date {
-  font-size: 12px;
-  color: #909399;
+  font-size: var(--text-xs);
+  color: var(--text-tertiary);
   white-space: nowrap;
-  margin-left: 16px;
+  margin-left: var(--space-4);
 }
 
 .announcement-content {
   margin: 0;
-  color: #606266;
-  font-size: 13px;
+  color: var(--text-secondary);
+  font-size: var(--text-sm);
   line-height: 1.6;
 }
 </style>

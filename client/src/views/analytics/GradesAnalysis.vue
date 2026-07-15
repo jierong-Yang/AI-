@@ -59,9 +59,9 @@ const fetchCompare = async () => {
     const res = await getGradeCompare({ classNames: compareClasses.join(','), courseId: filters.value.courseId })
     const data = res || []
     compareChart.setOption({
-      title: { text: '班级对比', left: 'center' },
+      title: { text: '班级对比', left: 'left', textStyle: { fontSize: 14, fontWeight: 600 } },
       tooltip: {},
-      legend: { data: ['平均分', '及格率'] },
+      legend: { data: ['平均分', '及格率'], bottom: 0, left: 0 },
       radar: {
         indicator: data.map(d => ({ name: d.className, max: 100 }))
       },
@@ -79,7 +79,13 @@ const fetchCompare = async () => {
 const fetchAll = async () => {
   loading.value = true
   try {
-    await Promise.all([fetchDistribution(), fetchCompare(), fetchRanking()])
+    const tasks = []
+    tasks.push(fetchDistribution())
+    if (filters.value.courseId) {
+      tasks.push(fetchRanking())
+      tasks.push(fetchCompare())
+    }
+    await Promise.all(tasks)
   } finally {
     loading.value = false
   }
@@ -87,12 +93,17 @@ const fetchAll = async () => {
 
 const onFilterChange = (val) => {
   filters.value = val
+  if (filters.value.courseId == null && !filters.value.className) {
+    rankingTable.value = []
+    return
+  }
   fetchAll()
 }
 
 const initCharts = async () => {
   await nextTick()
-  await fetchAll()
+  // Only fetch distribution on initial load (no heavy queries)
+  await fetchDistribution()
 }
 
 onMounted(async () => {
@@ -112,19 +123,19 @@ onUnmounted(() => {
     <el-row :gutter="20">
       <el-col :span="12">
         <el-card shadow="hover">
-          <div ref="distChartRef" style="width: 100%; height: 350px"></div>
+          <div ref="distChartRef" class="chart-box"></div>
         </el-card>
       </el-col>
       <el-col :span="12">
         <el-card shadow="hover">
-          <div ref="compareChartRef" style="width: 100%; height: 350px"></div>
+          <div ref="compareChartRef" class="chart-box"></div>
         </el-card>
       </el-col>
     </el-row>
-    <el-row style="margin-top: 20px">
+    <el-row style="margin-top: var(--space-6)">
       <el-col :span="24">
         <el-card shadow="hover">
-          <template #header><span style="font-weight: 600">学生排名 TOP-20</span></template>
+          <template #header><span class="section-title">学生排名 TOP-20</span></template>
           <el-table :data="rankingTable" border empty-text="请先选择课程">
             <el-table-column type="index" label="#" width="50" />
             <el-table-column prop="studentName" label="姓名" width="120" />
@@ -138,3 +149,14 @@ onUnmounted(() => {
     </el-row>
   </div>
 </template>
+
+<style scoped>
+.chart-box {
+  width: 100%;
+  height: 360px;
+}
+
+.section-title {
+  font-weight: 600;
+}
+</style>

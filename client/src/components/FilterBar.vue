@@ -30,10 +30,10 @@ onMounted(fetchOptions)
 
 <template>
   <div class="filter-bar">
-    <el-select v-model="selectedClass" placeholder="选择班级" clearable style="width: 180px" @change="handleChange">
+    <el-select v-model="selectedClass" placeholder="选择班级" clearable class="filter-select" @change="handleChange">
       <el-option v-for="c in classes" :key="c" :label="c" :value="c" />
     </el-select>
-    <el-select v-model="selectedCourse" placeholder="选择课程" clearable style="width: 200px; margin-left: 12px" @change="handleChange">
+    <el-select v-model="selectedCourse" placeholder="选择课程" clearable class="filter-select-course" @change="handleChange">
       <el-option v-for="c in courses" :key="c.id" :label="c.name" :value="c.id" />
     </el-select>
   </div>
@@ -43,6 +43,15 @@ onMounted(fetchOptions)
 .filter-bar {
   display: flex;
   align-items: center;
-  margin-bottom: 16px;
+  margin-bottom: var(--space-4);
+}
+
+.filter-select {
+  width: 180px;
+}
+
+.filter-select-course {
+  width: 200px;
+  margin-left: var(--space-3);
 }
 </style>

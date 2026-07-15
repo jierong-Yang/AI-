@@ -106,7 +106,17 @@ public class AnalyticsServiceImpl implements AnalyticsService {
             }
         } catch (Exception ignored) {}
 
-        List<GradeVo> grades = gradeMapper.selectGradeList(null, className, courseId, null, null);
+        // Use existing method with LIMIT to avoid full-table scan
+        int limit = 3000;
+        List<GradeVo> grades;
+        if (className != null && !className.isEmpty()) {
+            grades = gradeMapper.selectRecentGradesByClass(className, limit);
+        } else {
+            grades = gradeMapper.selectGradeList(null, null, courseId, null, null);
+            if (grades.size() > limit) {
+                grades = grades.subList(0, limit);
+            }
+        }
 
         Map<LocalDate, List<Double>> byDate = new LinkedHashMap<>();
         for (GradeVo g : grades) {

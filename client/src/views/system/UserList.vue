@@ -30,7 +30,9 @@
         v-model:current-page="queryParams.page"
         v-model:page-size="queryParams.pageSize"
         :total="total"
-        layout="total, prev, pager, next, jumper"
+        :page-sizes="[10, 20, 50, 100]"
+        layout="total, sizes, prev, pager, next, jumper"
+        @size-change="handleSizeChange"
         @current-change="handleCurrentChange"
       />
     </div>
@@ -115,6 +117,11 @@ const handleQuery = () => {
 
 const handleCurrentChange = (val) => {
   queryParams.page = val
+  fetchData()
+}
+
+const handleSizeChange = () => {
+  queryParams.page = 1
   fetchData()
 }
 

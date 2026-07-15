@@ -60,10 +60,10 @@ onUnmounted(() => {
       <KpiCard label="全校平均分" :value="kpi.avgScore" unit="分" color="#E6A23C" />
       <KpiCard label="整体及格率" :value="kpi.passRate" unit="%" color="#F56C6C" />
     </div>
-    <el-row :gutter="20" style="margin-top: 20px">
+    <el-row :gutter="20" style="margin-top: var(--space-6)">
       <el-col :span="24">
         <el-card shadow="hover">
-          <div ref="trendChartRef" style="width: 100%; height: 350px"></div>
+          <div ref="trendChartRef" class="chart-wrapper"></div>
         </el-card>
       </el-col>
     </el-row>
@@ -74,12 +74,17 @@ onUnmounted(() => {
 .kpi-grid {
   display: grid;
   grid-template-columns: repeat(4, 1fr);
-  gap: 16px;
+  gap: var(--space-4);
 }
 
 @media (max-width: 900px) {
   .kpi-grid {
     grid-template-columns: repeat(2, 1fr);
   }
+}
+
+.chart-wrapper {
+  width: 100%;
+  height: 360px;
 }
 </style>
